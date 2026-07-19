@@ -16,7 +16,6 @@ export default function ScratchReveal({
   const scratching = useRef(false)
   const lastPoint = useRef<{ x: number; y: number } | null>(null)
   const [revealed, setRevealed] = useState(false)
-  const [showHint, setShowHint] = useState(true)
 
   const paintCover = useCallback(() => {
     const canvas = canvasRef.current
@@ -55,8 +54,8 @@ export default function ScratchReveal({
       ctx.fillRect(x, y, 1.5, 1.5)
     }
 
-    ctx.fillStyle = 'rgba(20, 40, 28, 0.55)'
-    ctx.font = `600 ${Math.max(11, width * 0.045)}px Cinzel, Georgia, serif`
+    ctx.fillStyle = 'rgba(20, 40, 28, 0.65)'
+    ctx.font = `600 ${Math.max(12, width * 0.05)}px Cinzel, Georgia, serif`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(hint.toUpperCase(), width / 2, height / 2)
@@ -115,7 +114,6 @@ export default function ScratchReveal({
     ctx.fill()
 
     lastPoint.current = { x, y }
-    setShowHint(false)
   }
 
   const checkRevealProgress = () => {
@@ -189,7 +187,7 @@ export default function ScratchReveal({
       ref={wrapRef}
       className={`scratch-reveal${revealed ? ' scratch-reveal--done' : ''} ${className}`.trim()}
     >
-      <div className="scratch-reveal__prize" aria-hidden={!revealed && showHint}>
+      <div className="scratch-reveal__prize">
         <span className="scratch-reveal__date">{revealText}</span>
       </div>
       <canvas
@@ -201,12 +199,8 @@ export default function ScratchReveal({
         onPointerCancel={onPointerUp}
         onPointerLeave={onPointerUp}
         style={{ opacity: revealed ? 0 : 1, pointerEvents: revealed ? 'none' : 'auto' }}
+        aria-label={hint}
       />
-      {showHint && !revealed && (
-        <p className="scratch-reveal__hint" aria-hidden="true">
-          {hint}
-        </p>
-      )}
     </div>
   )
 }
