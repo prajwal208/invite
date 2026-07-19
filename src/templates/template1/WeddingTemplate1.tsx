@@ -5,26 +5,26 @@ import ScratchReveal from './ScratchReveal'
 import coverPage from '../../assets/1. Cover Page Assests/1. Cover Page.png'
 import section2Bg from "../../assets/2. Couple's Name Crad Assests/couples-background.png"
 import dateBg from '../../assets/3. Date card Assests/3. Date reveal.png'
-import eventsBg from '../../assets/4. Events Card Assests/4. Events card without icons.png'
-import sangeetIcon from '../../assets/4. Events Card Assests/Sngeet icon.png'
-import weddingIcon from '../../assets/4. Events Card Assests/Wedding icon.png'
-import receptionIcon from '../../assets/4. Events Card Assests/Reception icon.png'
 import venueBg from '../../assets/5. Venue Card Assests/5. Venue card.png'
 import thankyouBg from '../../assets/7. Thankyou Card/7. Thankyou Card.png'
 
 const GROOM_NAME = 'SWAROOP'
 const BRIDE_NAME = 'RAKSHITA'
 
-const EVENTS = [
-  { name: 'BREAKFAST', icon: receptionIcon, side: 'left' as const, delay: '0.1s' },
-  { name: 'MUSIC', icon: sangeetIcon, side: 'right' as const, delay: '0.2s' },
-  { name: 'RING CEREMONY', icon: weddingIcon, side: 'left' as const, delay: '0.3s' },
-  { name: 'LUNCH', icon: receptionIcon, side: 'right' as const, delay: '0.4s' },
-]
-
 const VENUE_NAME = 'Shree Venkataramana Temple'
 const VENUE_ADDRESS = 'Balegadde, Hosakuli, Karnataka'
 const VENUE_MAP_URL = 'https://maps.app.goo.gl/xgWmiafHRD6JDCk9A'
+
+const INVITE_LINES = [
+  'Invite you to celebrate',
+  'the joy of their engagement',
+] as const
+
+function wait(ms: number) {
+  return new Promise<void>((resolve) => {
+    window.setTimeout(resolve, ms)
+  })
+}
 
 export default function WeddingTemplate1() {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -34,6 +34,8 @@ export default function WeddingTemplate1() {
   const [isUnlocked, setIsUnlocked] = useState(false)
   const [coverState, setCoverState] = useState<'idle' | 'opening' | 'opened'>('idle')
   const [visibleSections, setVisibleSections] = useState<Set<string>>(new Set())
+  const [typedLines, setTypedLines] = useState(['', ''])
+  const [typingLine, setTypingLine] = useState(-1)
 
   const handleOpen = useCallback(() => {
     if (coverState !== 'idle') return
@@ -50,6 +52,41 @@ export default function WeddingTemplate1() {
       })
     }, 1300)
   }, [coverState])
+
+  useEffect(() => {
+    if (!couplesRevealed) {
+      setTypedLines(['', ''])
+      setTypingLine(-1)
+      return
+    }
+
+    let cancelled = false
+
+    const run = async () => {
+      await wait(950)
+      if (cancelled) return
+
+      const nextLines = ['', '']
+      for (let lineIdx = 0; lineIdx < INVITE_LINES.length; lineIdx++) {
+        if (cancelled) return
+        setTypingLine(lineIdx)
+        const full = INVITE_LINES[lineIdx]
+        for (let i = 1; i <= full.length; i++) {
+          if (cancelled) return
+          nextLines[lineIdx] = full.slice(0, i)
+          setTypedLines([...nextLines])
+          await wait(42)
+        }
+        await wait(320)
+      }
+      if (!cancelled) setTypingLine(-1)
+    }
+
+    void run()
+    return () => {
+      cancelled = true
+    }
+  }, [couplesRevealed])
 
   useEffect(() => {
     const container = containerRef.current
@@ -162,9 +199,16 @@ export default function WeddingTemplate1() {
             <span className="ampersand">&amp;</span>
           </div>
           <h1 className="couple-name-large gold-emboss">{GROOM_NAME}</h1>
-          <p className="couples-invite gold-text">
-            <span>Invite you to celebrate</span>
-            <span>the joy of their engagement</span>
+          <p className="couples-invite gold-text" aria-label={INVITE_LINES.join(' ')}>
+            {INVITE_LINES.map((line, index) => (
+              <span
+                key={line}
+                className={`couples-invite__line${typingLine === index ? ' is-typing' : ''}`}
+              >
+                {typedLines[index]}
+                {typingLine === index && <span className="type-caret" aria-hidden="true" />}
+              </span>
+            ))}
           </p>
         </div>
       </section>
@@ -186,43 +230,20 @@ export default function WeddingTemplate1() {
         </div>
       </section>
 
-      {/* Section 4 — Events timeline */}
-      <section
-        className={`wedding-section events-section${isVisible('events') ? ' is-visible' : ''}`}
-        data-section="events"
-        style={{ backgroundImage: `url(${eventsBg})` }}
-      >
-        <h2 className="section-title gold-text">Events</h2>
-        <div className="events-timeline">
-          {EVENTS.map((event) => (
-            <div
-              key={event.name}
-              className={`event-item event-item--${event.side}`}
-              style={{ '--delay': event.delay } as React.CSSProperties}
-            >
-              <div className="event-icon-wrap">
-                <img src={event.icon} alt={event.name} />
-              </div>
-              <div className="event-details">
-                <h3>{event.name}</h3>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Section 5 — Venue */}
+      {/* Section 4 — Venue */}
       <section
         className={`wedding-section venue-section${isVisible('venue') ? ' is-visible' : ''}`}
         data-section="venue"
         style={{ backgroundImage: `url(${venueBg})` }}
       >
-        <div className="venue-panel">
+        <div className="venue-address-box">
           <p className="venue-location">
             {VENUE_NAME}
             <br />
             {VENUE_ADDRESS}
           </p>
+        </div>
+        <div className="venue-map-wrap">
           <a
             className="venue-map-box"
             href={VENUE_MAP_URL}
@@ -235,7 +256,7 @@ export default function WeddingTemplate1() {
         </div>
       </section>
 
-      {/* Section 6 — Thank you */}
+      {/* Section 5 — Thank you */}
       <section
         className="wedding-section thankyou-section"
         data-section="thankyou"
