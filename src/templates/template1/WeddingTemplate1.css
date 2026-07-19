@@ -39,8 +39,8 @@ body {
 .wedding-template {
   height: 100svh;
   overflow-y: hidden;
-  scroll-snap-type: y mandatory;
-  scroll-behavior: smooth;
+  scroll-snap-type: none;
+  scroll-behavior: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
 }
@@ -54,8 +54,6 @@ body {
   width: 100%;
   height: 100svh;
   min-height: 100svh;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
   overflow: hidden;
   background-color: var(--emerald);
   background-size: cover;
@@ -345,22 +343,62 @@ body {
 .couple-name {
   margin: 0.2rem 0;
   font-family: var(--font-display);
-  font-size: clamp(1.8rem, 8vw, 2.6rem);
+  font-size: clamp(1.8rem, 8vw, 1.6rem);
   font-weight: 600;
   letter-spacing: 0.15em;
 }
 
 /* ── Date Section ── */
 .date-content {
+  position: relative;
+  z-index: 3;
   padding-top: clamp(3.5rem, 12vh, 5.5rem);
   opacity: 0;
-  transform: translateY(30px);
-  transition: opacity 0.9s ease 0.2s, transform 0.9s ease 0.2s;
+  transform: translateY(24px);
+  transition: opacity 0.7s ease 0.1s, transform 0.7s ease 0.1s;
 }
 
 .date-section.is-visible .date-content {
   opacity: 1;
   transform: translateY(0);
+}
+
+.date-type-line {
+  position: relative;
+  z-index: 3;
+  min-height: 1.45em;
+  white-space: nowrap;
+  color: var(--gold) !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+}
+
+.date-type-line.couple-name {
+  min-height: 1.25em;
+  font-size: clamp(1.6rem, 7vw, 1.3rem);
+}
+
+.date-divider {
+  opacity: 0;
+  transform: scaleX(0.6);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.date-divider.is-shown {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.date-scratch-wrap {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+  pointer-events: none;
+}
+
+.date-scratch-wrap.is-shown {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
 }
 
 /* ── Scratch to reveal ── */

@@ -20,9 +20,46 @@ const INVITE_LINES = [
   'the joy of their engagement',
 ] as const
 
+const DATE_LINES = [
+  'Save the date',
+  `${BRIDE_NAME} & ${GROOM_NAME}`,
+  'Are getting engaged',
+] as const
+
 function wait(ms: number) {
   return new Promise<void>((resolve) => {
     window.setTimeout(resolve, ms)
+  })
+}
+
+function easeInOutCubic(t: number) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+}
+
+function animateScrollTo(
+  container: HTMLElement,
+  targetTop: number,
+  duration = 1100,
+) {
+  const startTop = container.scrollTop
+  const distance = targetTop - startTop
+  if (Math.abs(distance) < 1) return Promise.resolve()
+
+  const startTime = performance.now()
+
+  return new Promise<void>((resolve) => {
+    const step = (now: number) => {
+      const elapsed = now - startTime
+      const progress = Math.min(elapsed / duration, 1)
+      container.scrollTop = startTop + distance * easeInOutCubic(progress)
+      if (progress < 1) {
+        requestAnimationFrame(step)
+      } else {
+        container.scrollTop = targetTop
+        resolve()
+      }
+    }
+    requestAnimationFrame(step)
   })
 }
 
@@ -30,12 +67,58 @@ export default function WeddingTemplate1() {
   const containerRef = useRef<HTMLDivElement>(null)
   const couplesRef = useRef<HTMLElement>(null)
   const hasLeftCover = useRef(false)
+  const isScrolling = useRef(false)
+  const touchStartY = useRef<number | null>(null)
   const [couplesRevealed, setCouplesRevealed] = useState(false)
   const [isUnlocked, setIsUnlocked] = useState(false)
   const [coverState, setCoverState] = useState<'idle' | 'opening' | 'opened'>('idle')
   const [visibleSections, setVisibleSections] = useState<Set<string>>(new Set())
   const [typedLines, setTypedLines] = useState(['', ''])
   const [typingLine, setTypingLine] = useState(-1)
+  const [dateTypedLines, setDateTypedLines] = useState(['', '', ''])
+  const [dateTypingLine, setDateTypingLine] = useState(-1)
+  const [dateTypingDone, setDateTypingDone] = useState(false)
+  const dateTypedOnce = useRef(false)
+
+  const scrollToSectionIndex = useCallback(async (index: number) => {
+    const container = containerRef.current
+    if (!container || isScrolling.current) return
+
+    const sections = Array.from(
+      container.querySelectorAll<HTMLElement>('[data-section]'),
+    )
+    const clamped = Math.max(0, Math.min(index, sections.length - 1))
+    const target = sections[clamped]
+    if (!target) return
+
+    isScrolling.current = true
+    await animateScrollTo(container, target.offsetTop, 1150)
+    isScrolling.current = false
+
+    const id = target.getAttribute('data-section')
+    if (id) {
+      setVisibleSections((prev) => {
+        if (prev.has(id)) return prev
+        const next = new Set(prev)
+        next.add(id)
+        return next
+      })
+    }
+  }, [])
+
+  const getCurrentSectionIndex = useCallback(() => {
+    const container = containerRef.current
+    if (!container) return 0
+    const sections = Array.from(
+      container.querySelectorAll<HTMLElement>('[data-section]'),
+    )
+    const mid = container.scrollTop + container.clientHeight * 0.35
+    let current = 0
+    sections.forEach((section, index) => {
+      if (section.offsetTop <= mid) current = index
+    })
+    return current
+  }, [])
 
   const handleOpen = useCallback(() => {
     if (coverState !== 'idle') return
@@ -48,10 +131,10 @@ export default function WeddingTemplate1() {
       setCouplesRevealed(true)
 
       requestAnimationFrame(() => {
-        couplesRef.current?.scrollIntoView({ behavior: 'smooth' })
+        void scrollToSectionIndex(1)
       })
     }, 1300)
-  }, [coverState])
+  }, [coverState, scrollToSectionIndex])
 
   useEffect(() => {
     if (!couplesRevealed) {
@@ -88,6 +171,60 @@ export default function WeddingTemplate1() {
     }
   }, [couplesRevealed])
 
+  const dateSectionVisible = visibleSections.has('date')
+
+  useEffect(() => {
+    if (!dateSectionVisible || dateTypedOnce.current) return
+
+    dateTypedOnce.current = true
+    let cancelled = false
+
+    const run = async () => {
+      setDateTypingDone(false)
+      setDateTypedLines(['', '', ''])
+      await wait(400)
+      if (cancelled) return
+
+      const nextLines = ['', '', '']
+      for (let lineIdx = 0; lineIdx < DATE_LINES.length; lineIdx++) {
+        if (cancelled) return
+        setDateTypingLine(lineIdx)
+        const full = DATE_LINES[lineIdx]
+        for (let i = 1; i <= full.length; i++) {
+          if (cancelled) return
+          nextLines[lineIdx] = full.slice(0, i)
+          setDateTypedLines([...nextLines])
+          await wait(lineIdx === 1 ? 50 : 38)
+        }
+        await wait(260)
+      }
+      if (!cancelled) {
+        setDateTypingLine(-1)
+        setDateTypingDone(true)
+      }
+    }
+
+    void run()
+    return () => {
+      cancelled = true
+    }
+  }, [dateSectionVisible])
+
+  useEffect(() => {
+    if (coverState === 'idle') {
+      dateTypedOnce.current = false
+      setDateTypedLines(['', '', ''])
+      setDateTypingLine(-1)
+      setDateTypingDone(false)
+      setVisibleSections((prev) => {
+        if (!prev.has('date')) return prev
+        const next = new Set(prev)
+        next.delete('date')
+        return next
+      })
+    }
+  }, [coverState])
+
   useEffect(() => {
     const container = containerRef.current
     if (!container || !isUnlocked) return
@@ -108,9 +245,70 @@ export default function WeddingTemplate1() {
       }
     }
 
+    const goNext = () => {
+      void scrollToSectionIndex(getCurrentSectionIndex() + 1)
+    }
+
+    const goPrev = () => {
+      void scrollToSectionIndex(getCurrentSectionIndex() - 1)
+    }
+
+    const onWheel = (e: WheelEvent) => {
+      if (isScrolling.current) {
+        e.preventDefault()
+        return
+      }
+      if (Math.abs(e.deltaY) < 8) return
+      e.preventDefault()
+      if (e.deltaY > 0) goNext()
+      else goPrev()
+    }
+
+    const onTouchStart = (e: TouchEvent) => {
+      touchStartY.current = e.touches[0]?.clientY ?? null
+    }
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (touchStartY.current == null || isScrolling.current) return
+      const target = e.target as HTMLElement | null
+      if (target?.closest('.scratch-reveal')) {
+        touchStartY.current = null
+        return
+      }
+      const endY = e.changedTouches[0]?.clientY
+      if (endY == null) return
+      const delta = touchStartY.current - endY
+      touchStartY.current = null
+      if (Math.abs(delta) < 48) return
+      if (delta > 0) goNext()
+      else goPrev()
+    }
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isScrolling.current) return
+      if (['ArrowDown', 'PageDown', ' '].includes(e.key)) {
+        e.preventDefault()
+        goNext()
+      } else if (['ArrowUp', 'PageUp'].includes(e.key)) {
+        e.preventDefault()
+        goPrev()
+      }
+    }
+
     container.addEventListener('scroll', onScroll, { passive: true })
-    return () => container.removeEventListener('scroll', onScroll)
-  }, [isUnlocked])
+    container.addEventListener('wheel', onWheel, { passive: false })
+    container.addEventListener('touchstart', onTouchStart, { passive: true })
+    container.addEventListener('touchend', onTouchEnd, { passive: true })
+    window.addEventListener('keydown', onKeyDown)
+
+    return () => {
+      container.removeEventListener('scroll', onScroll)
+      container.removeEventListener('wheel', onWheel)
+      container.removeEventListener('touchstart', onTouchStart)
+      container.removeEventListener('touchend', onTouchEnd)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [isUnlocked, getCurrentSectionIndex, scrollToSectionIndex])
 
   useEffect(() => {
     const container = containerRef.current
@@ -121,17 +319,21 @@ export default function WeddingTemplate1() {
       (entries) => {
         setVisibleSections((prev) => {
           const next = new Set(prev)
+          let changed = false
           entries.forEach((entry) => {
             const id = entry.target.getAttribute('data-section')
             if (!id) return
             if (entry.isIntersecting) {
-              next.add(id)
+              if (!next.has(id)) {
+                next.add(id)
+                changed = true
+              }
             }
           })
-          return next
+          return changed ? next : prev
         })
       },
-      { root: container, threshold: 0.45 },
+      { root: container, threshold: 0.35 },
     )
 
     sections.forEach((section) => observer.observe(section))
@@ -220,13 +422,33 @@ export default function WeddingTemplate1() {
         style={{ backgroundImage: `url(${dateBg})` }}
       >
         <div className="section-content date-content">
-          <p className="small-caps gold-text">Save the date</p>
-          <h1 className="couple-name gold-text">
-            {BRIDE_NAME} &amp; {GROOM_NAME}
+          <p
+            className={`small-caps gold-text date-type-line${dateTypingLine === 0 ? ' is-typing' : ''}`}
+            aria-label="Save the date"
+          >
+            {dateTypedLines[0]}
+            {dateTypingLine === 0 && <span className="type-caret" aria-hidden="true" />}
+          </p>
+          <h1
+            className={`couple-name gold-text date-type-line${dateTypingLine === 1 ? ' is-typing' : ''}`}
+            aria-label={`${BRIDE_NAME} & ${GROOM_NAME}`}
+          >
+            {dateTypedLines[1]}
+            {dateTypingLine === 1 && <span className="type-caret" aria-hidden="true" />}
           </h1>
-          <div className="gold-divider gold-divider--small" />
-          <p className="small-caps gold-text">Are getting engaged</p>
-          <ScratchReveal revealText="09-08-2026" hint="Scratch to reveal" />
+          <div
+            className={`gold-divider gold-divider--small date-divider${dateTypedLines[1] ? ' is-shown' : ''}`}
+          />
+          <p
+            className={`small-caps gold-text date-type-line${dateTypingLine === 2 ? ' is-typing' : ''}`}
+            aria-label="Are getting engaged"
+          >
+            {dateTypedLines[2]}
+            {dateTypingLine === 2 && <span className="type-caret" aria-hidden="true" />}
+          </p>
+          <div className={`date-scratch-wrap${dateTypingDone ? ' is-shown' : ''}`}>
+            <ScratchReveal revealText="09-08-2026" hint="Scratch to reveal" />
+          </div>
         </div>
       </section>
 
