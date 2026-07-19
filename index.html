@@ -5,55 +5,38 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>Rakshita & Swaroop — Engagement Invitation</title>
+    <title>Rakshita & Swaroop - Engagement Invitation</title>
     <meta
       name="description"
       content="Together with their families, Rakshita & Swaroop invite you to celebrate their engagement on 09-08-2026 at Shree Venkataramana Temple, Balegadde, Hosakuli, Karnataka."
     />
 
-    <!-- Open Graph / WhatsApp / Facebook -->
+    <!-- Open Graph / WhatsApp / Facebook — og:image MUST be an absolute HTTPS URL -->
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="__SITE_URL__" />
     <meta property="og:site_name" content="Rakshita & Swaroop" />
-    <meta property="og:title" content="Rakshita & Swaroop — You're Invited" />
+    <meta property="og:title" content="Rakshita & Swaroop - You're Invited" />
     <meta
       property="og:description"
       content="Together with their families, Rakshita & Swaroop invite you to celebrate their engagement on 09-08-2026 at Shree Venkataramana Temple, Balegadde, Hosakuli, Karnataka."
     />
     <meta property="og:image" content="/og-invite.jpg" />
+    <meta property="og:image:secure_url" content="/og-invite.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="900" />
-    <meta property="og:image:alt" content="Rakshita & Swaroop engagement invitation" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Rakshita and Swaroop engagement invitation" />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Rakshita & Swaroop — You're Invited" />
+    <meta name="twitter:title" content="Rakshita & Swaroop - You're Invited" />
     <meta
       name="twitter:description"
       content="Together with their families, Rakshita & Swaroop invite you to celebrate their engagement on 09-08-2026."
     />
     <meta name="twitter:image" content="/og-invite.jpg" />
 
-    <script>
-      // Make OG image absolute so WhatsApp / social crawlers resolve it correctly
-      ;(function () {
-        var origin = window.location.origin
-        var image = origin + '/og-invite.jpg'
-        var url = origin + (window.location.pathname || '/')
-        function upsert(attr, key, value) {
-          var sel = 'meta[' + attr + '="' + key + '"]'
-          var el = document.querySelector(sel)
-          if (!el) {
-            el = document.createElement('meta')
-            el.setAttribute(attr, key)
-            document.head.appendChild(el)
-          }
-          el.setAttribute('content', value)
-        }
-        upsert('property', 'og:image', image)
-        upsert('property', 'og:url', url)
-        upsert('name', 'twitter:image', image)
-      })()
-    </script>
+    <link rel="image_src" href="/og-invite.jpg" />
   </head>
   <body>
     <div id="root"></div>
