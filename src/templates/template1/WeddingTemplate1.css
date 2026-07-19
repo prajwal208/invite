@@ -374,7 +374,7 @@ body {
 
 .date-type-line.couple-name {
   min-height: 1.25em;
-  font-size: clamp(1.6rem, 7vw, 1.3rem);
+  font-size: clamp(1rem, 7vw, 1.3rem);
 }
 
 .date-divider {
